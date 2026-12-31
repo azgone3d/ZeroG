@@ -109,7 +109,8 @@ def _gesture(session):
 
 
 def _blocked(session, mode, ui):
-  return (str(mode) != 'onroad' or _drive(ui) is None or session.uniden is not None or
+  return (str(mode) != 'onroad' or _drive(ui) is None or
+          bool(getattr(getattr(session, 'uniden', None), 'claimed', False)) or
           any(getattr(session, key, False) for key in ('_onroad_claimed', '_favorite_claimed', '_navigation_claimed')) or
           session.input.onroad.claimed or session.favorites.is_open)
 

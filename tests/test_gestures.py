@@ -104,6 +104,34 @@ class OwnershipTests(unittest.TestCase):
   with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.4):
    self.assertIs(h.release(native,{},self.session,'onroad',500,700),False)
   native.assert_called_once();self.assertTrue(self.device._swipe_dim_active)
+ def test_existing_unclaimed_uniden_allows_all_four_swipes(self):
+  self.session.uniden=NS(claimed=False)
+  for x,y,attribute,wanted in [(500,700,'_swipe_dim_active',True),(500,100,'_swipe_dim_active',False),
+                                (250,400,'_silver_flight_quiet',True),(750,400,'_silver_flight_quiet',False)]:
+   with self.subTest(x=x,y=y):
+    self.run_press();self.assertIsNotNone(h._gesture(self.session).start)
+    native=Mock(return_value=False)
+    with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.4),patch.object(h,'_quiet_write'):
+     h.release(native,{},self.session,'onroad',x,y)
+    native.assert_called_once();self.assertEqual(getattr(self.device,attribute),wanted)
+ def test_uniden_claimed_press_does_not_start_gesture(self):
+  self.session.uniden=NS(claimed=False)
+  def native(*args):self.session.uniden.claimed=True;return 17
+  with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True):
+   self.assertEqual(h.press(native,{},self.session,'onroad',500,400),17)
+  self.assertIsNone(h._gesture(self.session).start)
+ def test_uniden_claimed_move_cancels_gesture(self):
+  self.session.uniden=NS(claimed=False);self.run_press();self.session.uniden.claimed=True
+  native=Mock()
+  with patch.object(h,'_native',return_value=(self.device,self.ui)):
+   h.move(native,{},self.session,'onroad',500,650)
+  native.assert_called_once();self.assertIsNone(h._gesture(self.session).start)
+ def test_claim_checked_before_native_release_clears_it(self):
+  self.session.uniden=NS(claimed=False);self.run_press();self.session.uniden.claimed=True
+  def native(*args):self.session.uniden.claimed=False;return True
+  with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.4):
+   self.assertTrue(h.release(native,{},self.session,'onroad',500,700))
+  self.assertFalse(getattr(self.device,'_swipe_dim_active',False))
  def test_left_requests_quiet_without_bookmark(self):
   self.session._publish_bookmark=Mock();self.run_press()
   native=Mock(return_value=False)

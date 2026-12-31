@@ -19,5 +19,11 @@
     }
   },
   "checks": "Five target methods found in pinned source. Local gesture/audio tests pass. Device staging and hardware tests pending.",
-  "quiet_limitation": "Cooperating optional packs only; native auto sounds mapping has no Quiet Mode input."
+  "quiet_limitation": "Cooperating optional packs only; native auto sounds mapping has no Quiet Mode input.",
+  "uniden_review": {
+    "reference": "https://github.com/StarPilotHQ/StarPilot/commit/e0cc91abe95020b919fc544404de68d9bc7f31b3",
+    "newer_testing": "b18ad631a32f832835ba29b328a16ab0f052c9a6",
+    "finding": "UnidenWidget.activate always returns the widget on large UI. UnidenWidget.claimed identifies touch ownership; release clears it. Check before native release.",
+    "tests": "29 local tests pass; no device staging or hardware validation."
+  }
 }

@@ -2,7 +2,7 @@
   "id": "silver-flight-gestures",
   "name": "Silver Flight Gestures",
   "author": "gone3d",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "categories": ["Utilities", "Sounds"],
   "description": "Swipe down to dim, up to restore. On the large UI, left/right controls Quiet Mode for cooperating optional sound packs.",
   "notes": "Experimental. Local tests only; not installed or device-tested. Quiet Mode requires packs to use the exported audio gate; existing ZeroG sound mappings are unaffected. A playing clip finishes. Native safety alerts remain unchanged. Compact UI keeps native left-swipe bookmarking. Disable and restart to revert; no brightness preference is overwritten.",
