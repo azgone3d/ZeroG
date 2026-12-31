@@ -1,0 +1,23 @@
+{
+  "reference": "https://github.com/StarPilotHQ/StarPilot/tree/89e13c6964488b63ebbb4e633863e4704b975b40",
+  "commit": "89e13c6964488b63ebbb4e633863e4704b975b40",
+  "sources": {
+    "runtime_app.py": {
+      "blob": "74b9a5a9399650a6c9182c8d0aff2d2b7c02d412",
+      "signatures": [
+        "  def press(self, mode: ShellMode, x: float, y: float) -> None:",
+        "  def move(self, mode: ShellMode, x: float, y: float, *, timestamp: float | None = None) -> None:",
+        "  def release(self, mode: ShellMode, x: float, y: float, *, timestamp: float | None = None) -> bool:",
+        "  def cancel(self) -> None:"
+      ]
+    },
+    "ui_state.py": {
+      "blob": "07238fc5a328ce3e6cc639a64479a3fc387d6a5d",
+      "signatures": [
+        "  def _update_brightness(self):"
+      ]
+    }
+  },
+  "checks": "Five target methods found in pinned source. Local gesture/audio tests pass. Device staging and hardware tests pending.",
+  "quiet_limitation": "Cooperating optional packs only; native auto sounds mapping has no Quiet Mode input."
+}

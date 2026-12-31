@@ -1,0 +1,70 @@
+{
+  "format": 10,
+  "name": "Silver Flight",
+  "modules": [
+    {
+      "id": "silver-flight-gestures",
+      "name": "Silver Flight Gestures",
+      "author": "gone3d",
+      "version": "0.3.0",
+      "description": "Swipe down to dim, up to restore. On the large UI, left/right controls Quiet Mode for cooperating optional sound packs.",
+      "notes": "Experimental. Local tests only; not installed or device-tested. Quiet Mode requires packs to use the exported audio gate; existing ZeroG sound mappings are unaffected. A playing clip finishes. Native safety alerts remain unchanged. Compact UI keeps native left-swipe bookmarking. Disable and restart to revert; no brightness preference is overwritten.",
+      "experimental": true,
+      "settings": [
+        {
+          "id": "dim_enabled",
+          "type": "toggle",
+          "label": "Swipe down/up to dim/restore",
+          "default": true
+        },
+        {
+          "id": "quiet_enabled",
+          "type": "toggle",
+          "label": "Left/right Quiet Mode for compatible packs",
+          "default": true
+        }
+      ],
+      "port": {
+        "platforms": [],
+        "dashcam": false,
+        "firmware": {},
+        "extension": {
+          "version": 1,
+          "access": [
+            "python",
+            "display"
+          ],
+          "exports": [
+            "optional_audio_allowed",
+            "dispatch_optional"
+          ],
+          "bindings": {
+            "openpilot.starpilot.ui.runtime_app:StarShellSession.press": "press",
+            "openpilot.starpilot.ui.runtime_app:StarShellSession.move": "move",
+            "openpilot.starpilot.ui.runtime_app:StarShellSession.release": "release",
+            "openpilot.starpilot.ui.runtime_app:StarShellSession.cancel": "cancel",
+            "openpilot.selfdrive.ui.ui_state:Device._update_brightness": "brightness"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "extension/hooks.py",
+          "size": 7535,
+          "sha256": "bf3877b0dfb48203cbae1a7f7489c9cab36296996b887d5441e53bd26bec065a"
+        },
+        {
+          "path": "extension/library.py",
+          "size": 2607,
+          "sha256": "2d34ed3045f8d1956697e501a12fe8256c785921584f7f2555d3269bb5a752a3"
+        }
+      ]
+    }
+  ],
+  "categories": {
+    "silver-flight-gestures": [
+      "Utilities",
+      "Sounds"
+    ]
+  }
+}
