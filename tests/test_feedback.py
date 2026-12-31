@@ -80,7 +80,7 @@ class FeedbackTests(unittest.TestCase):
 
   def test_startup_badge_once_per_drive_when_stationary(self):
     del self.device._swipe_feedback_ready_drive
-    self.assertIn('v0.3.2 ready', self.render().call_args.args[2])
+    self.assertIn('v0.3.3 ready', self.render().call_args.args[2])
     self.render(now=4.).assert_not_called()
 
   def test_test_outline_suppressed_when_moving(self):

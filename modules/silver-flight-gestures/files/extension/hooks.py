@@ -5,7 +5,14 @@ from dataclasses import replace
 from .library import QuietChannel
 
 DIM_PERCENT = 5
-VERSION = '0.3.2'
+VERSION = '0.3.3'
+START_X = (.20, .80)
+START_Y = (.18, .78)
+MIN_TIME = .04
+MAX_TIME = 1.5
+DOMINANCE = 1.4
+HORIZONTAL_DISTANCE = .08
+VERTICAL_DISTANCE = .12
 _quiet_channel = None
 
 
@@ -40,28 +47,27 @@ class Gesture:
       return
     px, py, at, width, height, previous = self.start
     if (drive != previous or not all(math.isfinite(v) for v in (x, y, now)) or
-        now < at or now - at > 1.0):
+        now < at or now - at > MAX_TIME):
       self.start = None
       return
     dx, dy = x - px, y - py
     if not self.allow_left:
-      if abs(dx) > width * .08:
+      if abs(dx) > width * .15:
         self.start = None
       return
-    if self.axis is None and (abs(dx) >= width * .03 or abs(dy) >= height * .03):
-      if abs(dx) >= 2.5 * abs(dy):
+    # Let the first part of a thumb stroke settle instead of cancelling early
+    # diagonal jitter. The final stroke must still have a clear direction.
+    if self.axis is None and max(abs(dx), abs(dy)) >= min(width, height) * .055:
+      if abs(dx) >= DOMINANCE * abs(dy):
         self.axis = 'left' if dx < 0 else 'right'
-      elif abs(dy) >= 2.5 * abs(dx):
+      elif abs(dy) >= DOMINANCE * abs(dx):
         self.axis = 'vertical'
-      else:
-        self.start = None
-        return
     if self.axis in ('left', 'right'):
       reversal = x - self.extreme if self.axis == 'left' else self.extreme - x
-      if abs(dy) > height * .08 or reversal > width * .03:
+      if abs(dy) > height * .15 or reversal > width * .06:
         self.start = None
       self.extreme = min(self.extreme, x) if self.axis == 'left' else max(self.extreme, x)
-    elif self.axis == 'vertical' and abs(dx) > width * .08:
+    elif self.axis == 'vertical' and abs(dx) > width * .15:
       self.start = None
 
   def finish(self, x, y, now, drive):
@@ -73,8 +79,10 @@ class Gesture:
     dx, dy = x - px, y - py
     if self.allow_left and self.axis in ('left', 'right'):
       distance = -dx if self.axis == 'left' else dx
-      return self.axis if now - at >= .08 and distance >= width * .18 and distance >= 2.5 * abs(dy) else None
-    if now - at < .08 or abs(dy) < height * .20 or abs(dy) < 2.5 * abs(x - px):
+      return self.axis if now - at >= MIN_TIME and distance >= width * HORIZONTAL_DISTANCE and distance >= DOMINANCE * abs(dy) else None
+    if self.allow_left and self.axis is None:
+      return None
+    if now - at < MIN_TIME or abs(dy) < height * VERTICAL_DISTANCE or abs(dy) < DOMINANCE * abs(x - px):
       return None
     return 'down' if dy > 0 else 'up'
 
@@ -162,7 +170,7 @@ def press(next_call, settings, *args, **kwargs):
   large = getattr(session.profile, 'value', session.profile) == 'large'
   width, height = (state.viewport_width, 1080.) if large else (536., 240.)
   # Central camera area only; outer edges, speed cards and bottom controls excluded.
-  if width * .35 <= x <= width * .65 and height * .25 <= y <= height * .65:
+  if width * START_X[0] <= x <= width * START_X[1] and height * START_Y[0] <= y <= height * START_Y[1]:
     # Compact UI already owns native left-swipe bookmarks. Do not duplicate them.
     gesture.begin(x, y, now, width, height, _drive(ui), allow_left=large and settings.get('quiet_enabled', True))
   else:
@@ -220,7 +228,8 @@ def _draw_feedback(view, state, text, outline):
   large = getattr(view.fonts.profile, 'value', view.fonts.profile) == 'large'
   width, height = (state.viewport_width, 1080.) if large else (536., 240.)
   if outline:
-    rl.draw_rectangle_lines_ex(rl.Rectangle(width * .35, height * .25, width * .30, height * .40),
+    rl.draw_rectangle_lines_ex(rl.Rectangle(width * START_X[0], height * START_Y[0],
+                                           width * (START_X[1] - START_X[0]), height * (START_Y[1] - START_Y[0])),
                                2. if large else 1., rl.Color(135, 193, 228, 105))
   if text is None:
     return

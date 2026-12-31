@@ -7,9 +7,13 @@
 | Left | Quiet Mode for cooperating optional sound packs |
 | Right | Restore cooperating optional sound packs |
 
-Start in the central empty road-camera area. Vertical gestures cover 20% of screen height; horizontal gestures cover 18% of width. Use one deliberate movement lasting 0.08–1 second. Horizontal gestures initially support the large UI on comma 3X. Compact UI retains its native left-swipe bookmark. No new bookmark action is installed.
+Start in the central empty road-camera area. Vertical gestures cover 12% of screen height; horizontal gestures cover 8% of width. Use a clear movement lasting 0.04–1.5 seconds. Start within the middle 60% of width and between 18% and 78% of screen height; native controls still own their touches. Horizontal gestures initially support the large UI on comma 3X. Compact UI retains its native left-swipe bookmark. No new bookmark action is installed.
 
 **Built locally, not installed or tested on hardware.** Public source: https://github.com/azgone3d/ZeroG. Add `azgone3d/ZeroG` as a source in Galaxy to review the experimental package. There are no game sounds, credentials, recordings or vehicle modifications in the payload.
+
+## Version 0.3.3
+
+Makes thumb swipes easier after the user confirmed all four actions worked but recognition was difficult. Horizontal travel drops from 18% to 8% of width; vertical travel from 20% to 12% of height. Direction dominance relaxes from 2.5:1 to 1.4:1. The start zone expands from 35-65% to 20-80% of width and from 25-65% to 18-78% of height. Early diagonal jitter is allowed to settle before direction locks; ambiguous final diagonals remain rejected. Time allowance becomes 0.04-1.5 seconds. Native ownership, freshness, alert, reverse and projection guards remain in place. All 47 local tests pass; the new sensitivity still needs user testing on hardware.
 
 ## Version 0.3.2
 
@@ -17,9 +21,9 @@ Adds 1.8-second visual receipts for each accepted swipe and a once-per-drive `Ge
 
 ### Test it while parked
 
-1. In Galaxy, refresh the `azgone3d/ZeroG` source, update Silver Flight Gestures to **0.3.2**, review the added road-render hook, then restart when prompted.
-2. Use the **driving/camera screen** with the vehicle stationary. These gestures do not operate on the offroad Home screen. Wait for fresh status and no warnings. Look for the version badge once at startup.
-3. In the module settings, enable **Show swipe test hints when stopped** and restart to apply. A rectangle outlines the central starting area. Begin inside it; swipe vertically at least 20% of screen height or horizontally at least 18% of width, within 0.08-1 second.
+1. In Galaxy, refresh the `azgone3d/ZeroG` source, update Silver Flight Gestures to **0.3.3**, review the added road-render hook, then restart when prompted.
+2. Use the **driving/camera screen** with the vehicle stationary. These gestures do not operate on the offroad Home screen. Wait for fresh status and no warnings. Look for the version badge once at startup (now v0.3.3).
+3. In the module settings, enable **Show swipe test hints when stopped** and restart to apply. A rectangle outlines the central starting area. Begin inside it; swipe vertically at least 12% of screen height or horizontally at least 8% of width, within 0.04-1.5 seconds.
 4. Look for `Swipe down: dim requested`, `Swipe up: brightness restored`, `Swipe left: quiet requested`, or `Swipe right: theme audio restored`. A receipt confirms gesture acceptance, not a physical brightness measurement or that legacy audio packs were muted.
 5. If the badge/outline never appears, check the installed version, enabled module/switches and restart status before evaluating the gesture. If a receipt appears but the requested change does not, report that separately. Turn test hints off after testing.
 
@@ -35,7 +39,7 @@ This exports `optional_audio_allowed()` and `dispatch_optional(callback, ...)` f
 
 The UI shares a 28-byte record in RAM with a two-second heartbeat lease. Readers check its checksum, time and drive identity. If the UI exits or the channel is unavailable/corrupt, optional audio becomes allowed again. Quiet Mode resets between drives/reboots. After the first user gesture opens the channel, heartbeat updates only touch mapped RAM; they do not write settings or perform disk I/O each frame.
 
-Packs using this feature must import the exported library through ZeroG's supported `extension.imports` with the actual published source and exact `0.3.2` version. Call `context.libraries.<alias>.dispatch_optional(your_optional_player, ...)` from their service, or `libraries.<alias>.dispatch_optional(...)` from their hook. Their player must retain its own alert-priority and freshness checks. Do not also configure the same clips under automatic `sounds`, which would play them separately. Galaxy source: `azgone3d/ZeroG`.
+Packs using this feature must import the exported library through ZeroG's supported `extension.imports` with the actual published source and exact `0.3.3` version. Call `context.libraries.<alias>.dispatch_optional(your_optional_player, ...)` from their service, or `libraries.<alias>.dispatch_optional(...)` from their hook. Their player must retain its own alert-priority and freshness checks. Do not also configure the same clips under automatic `sounds`, which would play them separately. Galaxy source: `azgone3d/ZeroG`.
 
 ## Brightness and input boundaries
 

@@ -6,9 +6,9 @@
       "id": "silver-flight-gestures",
       "name": "Silver Flight Gestures",
       "author": "gone3d",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "description": "Swipe down to dim, up to restore. On the large UI, left/right controls Quiet Mode for cooperating optional sound packs.",
-      "notes": "Experimental; not device-validated. v0.3.2 adds brief swipe confirmations and a stopped-only test overlay. Driving screen only, not the parked Home screen. Quiet Mode requires cooperating packs; existing sound mappings are unaffected. Compact UI keeps native left-swipe bookmarking. Disable and restart to revert.",
+      "notes": "Experimental. v0.3.3 accepts shorter, slightly angled thumb swipes over a wider start area. Visual confirmations and stopped-only test hints are included. Driving screen only. Quiet Mode needs cooperating packs. Native buttons and warnings retain priority. Recognition changes locally tested; hardware retest pending.",
       "experimental": true,
       "settings": [
         {
@@ -63,8 +63,8 @@
       "files": [
         {
           "path": "extension/hooks.py",
-          "size": 12042,
-          "sha256": "96cf118fce359ed9daa324c11c7a96589d4de7cd323f88455d2039abfa4889c7"
+          "size": 12541,
+          "sha256": "9a24382be51ed19aec0d0c4dc71b7bc1740e271174da3e1a6066d1b6c8312ef6"
         },
         {
           "path": "extension/library.py",

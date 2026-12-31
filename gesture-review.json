@@ -1,0 +1,25 @@
+{
+  "version": "0.3.3",
+  "reported_behavior": "User confirmed all four actions work; swipes rarely register.",
+  "changes": {
+    "horizontal_screen_fraction": 0.08,
+    "vertical_screen_fraction": 0.12,
+    "dominance": 1.4,
+    "seconds": [
+      0.04,
+      1.5
+    ],
+    "start_x": [
+      0.2,
+      0.8
+    ],
+    "start_y": [
+      0.18,
+      0.78
+    ],
+    "early_diagonal_jitter": "Deferred until direction is clear"
+  },
+  "guards": "Native touch ownership, warning/freshness, reverse and projection checks retained.",
+  "local_tests": 47,
+  "new_sensitivity_device_validated": false
+}

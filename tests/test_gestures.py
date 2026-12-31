@@ -21,7 +21,7 @@ class InputTests(unittest.TestCase):
    self.assertEqual(g.finish(510,y,1.4,8),wanted)
    self.assertIsNone(g.finish(510,y,1.5,8))
  def test_rejections(self):
-  for x,y,at,drive in [(500,410,1.4,8),(500,650,2.1,8),(500,650,.9,8),(500,650,1.4,9),(650,650,1.4,8),(500,650,1.01,8)]:
+  for x,y,at,drive in [(500,410,1.4,8),(500,650,2.6,8),(500,650,.9,8),(500,650,1.4,9),(750,650,1.4,8),(500,650,1.01,8)]:
    with self.subTest(x=x,y=y,at=at,drive=drive):
     g=h.Gesture();g.begin(500,400,1.,1000,1000,8)
     self.assertIsNone(g.finish(x,y,at,drive))
@@ -36,7 +36,7 @@ class InputTests(unittest.TestCase):
   self.assertEqual(g.finish(300,410,1.4,8),'left')
   self.assertIsNone(g.finish(300,410,1.5,8))
  def test_left_swipe_rejects_short_right_diagonal_and_reversal(self):
-  for points in [[(400,400,1.2),(350,400,1.4)],[(650,400,1.4)],[(300,600,1.4)],[(350,400,1.2),(450,400,1.3),(250,400,1.4)]]:
+  for points in [[(460,400,1.2),(430,400,1.4)],[(570,400,1.4)],[(300,600,1.4)],[(350,400,1.2),(450,400,1.3),(250,400,1.4)]]:
    with self.subTest(points=points):
     g=h.Gesture();g.begin(500,400,1.,1000,1000,8,allow_left=True)
     for x,y,t in points[:-1]:g.move(x,y,t,8)
@@ -44,6 +44,24 @@ class InputTests(unittest.TestCase):
  def test_vertical_still_works_with_horizontal_enabled(self):
   g=h.Gesture();g.begin(500,400,1.,1000,1000,8,allow_left=True)
   self.assertEqual(g.finish(500,700,1.4,8),'down')
+ def test_short_thumb_strokes_in_all_directions(self):
+  for x,y,wanted in [(410,415,'left'),(590,415,'right'),(515,535,'down'),(515,265,'up')]:
+   with self.subTest(wanted=wanted):
+    g=h.Gesture();g.begin(500,400,1.,1000,1000,8,allow_left=True)
+    self.assertEqual(g.finish(x,y,1.12,8),wanted)
+ def test_early_diagonal_jitter_can_settle_into_left_swipe(self):
+  g=h.Gesture();g.begin(500,400,1.,1000,1000,8,allow_left=True)
+  g.move(460,435,1.05,8)
+  self.assertIsNotNone(g.start)
+  self.assertEqual(g.finish(390,430,1.2,8),'left')
+ def test_slow_deliberate_stroke_within_new_timeout(self):
+  g=h.Gesture();g.begin(500,400,1.,1000,1000,8,allow_left=True)
+  self.assertEqual(g.finish(500,535,2.3,8),'down')
+ def test_taps_tiny_drags_and_diagonal_strokes_still_rejected(self):
+  for x,y,at in [(500,400,1.2),(540,405,1.2),(550,455,1.2),(590,490,1.2),(400,400,2.6)]:
+   with self.subTest(x=x,y=y,at=at):
+    g=h.Gesture();g.begin(500,400,1.,1000,1000,8,allow_left=True)
+    self.assertIsNone(g.finish(x,y,at,8))
 
 class BrightnessTests(unittest.TestCase):
  def setUp(self):
@@ -98,6 +116,10 @@ class OwnershipTests(unittest.TestCase):
   for x,y in [(10,400),(900,400),(500,100),(500,900)]:
    self.run_press(x,y);self.assertIsNone(h._gesture(self.session).start)
   self.ui.projection_read_only=True;self.run_press();self.assertIsNone(h._gesture(self.session).start)
+ def test_wider_start_area_accepts_off_center_thumb(self):
+  for x,y in [(250,250),(750,250),(250,800),(750,800)]:
+   with self.subTest(x=x,y=y):
+    self.run_press(x,y);self.assertIsNotNone(h._gesture(self.session).start)
  def test_valid_swipe_only_requests_display_flag(self):
   self.run_press();self.assertIsNotNone(h._gesture(self.session).start)
   native=Mock(return_value=False)
