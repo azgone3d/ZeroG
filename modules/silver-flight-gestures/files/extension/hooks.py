@@ -5,6 +5,7 @@ from dataclasses import replace
 from .library import QuietChannel
 
 DIM_PERCENT = 5
+VERSION = '0.3.2'
 _quiet_channel = None
 
 
@@ -115,6 +116,33 @@ def _blocked(session, mode, ui):
           session.input.onroad.claimed or session.favorites.is_open)
 
 
+def _stationary(state):
+  speed = getattr(state, 'speed_mps', None)
+  return type(speed) in (int, float) and math.isfinite(speed) and 0 <= speed <= .1
+
+
+def _notice(device, ui, settings, text, *, state=None, debug=False):
+  if not settings.get('feedback_enabled', True):
+    return
+  if debug and (not settings.get('debug_enabled', False) or not _stationary(state)):
+    return
+  device._swipe_feedback = (text, time.monotonic() + 1.8, _drive(ui))
+
+
+def _rejection(session, mode, ui, device, now):
+  if str(mode) != 'onroad' or _drive(ui) is None:
+    return 'Driving screen only'
+  if bool(getattr(getattr(session, 'uniden', None), 'claimed', False)):
+    return 'Uniden owns this touch'
+  if _blocked(session, mode, ui):
+    return 'A native control owns this touch'
+  if not device.awake:
+    return 'Wake the screen first'
+  if not _fresh_unalerted(ui, now):
+    return 'Waiting for fresh, alert-free status'
+  return None
+
+
 def press(next_call, settings, *args, **kwargs):
   result = next_call(*args, **kwargs)
   session, mode, x, y = args[:4]
@@ -122,19 +150,23 @@ def press(next_call, settings, *args, **kwargs):
   gesture.start = None
   device, ui = _native()
   now = time.monotonic()
-  if _blocked(session, mode, ui) or not device.awake or not _fresh_unalerted(ui, now):
+  state = session.snapshot(mode).onroad if str(mode) == 'onroad' else None
+  if reason := _rejection(session, mode, ui, device, now):
+    _notice(device, ui, settings, reason, state=state, debug=True)
     return result
-  state = session.snapshot(mode).onroad
   if (not state.camera_available or state.reverse_driver_camera or state.reversing or
       state.quick_select_open or state.slc_prompt_open or getattr(state, 'signal_prompt', None) is not None or
       state.alert.text1 or state.alert.critical):
+    _notice(device, ui, settings, 'Close overlays or prompts first', state=state, debug=True)
     return result
   large = getattr(session.profile, 'value', session.profile) == 'large'
-  width, height = (state.viewport_width, 1080.) if large else (476., 240.)
+  width, height = (state.viewport_width, 1080.) if large else (536., 240.)
   # Central camera area only; outer edges, speed cards and bottom controls excluded.
   if width * .35 <= x <= width * .65 and height * .25 <= y <= height * .65:
     # Compact UI already owns native left-swipe bookmarks. Do not duplicate them.
     gesture.begin(x, y, now, width, height, _drive(ui), allow_left=large and settings.get('quiet_enabled', True))
+  else:
+    _notice(device, ui, settings, 'Start in the outlined center area', state=state, debug=True)
   return result
 
 
@@ -153,6 +185,7 @@ def release(next_call, settings, *args, **kwargs):
   session, mode, x, y = args[:4]
   device, ui = _native()
   gesture = _gesture(session)
+  was_started = gesture.start is not None
   # Check ownership before native release resets its claimed flags.
   if _blocked(session, mode, ui):
     gesture.start = None
@@ -163,16 +196,79 @@ def release(next_call, settings, *args, **kwargs):
       device._silver_flight_quiet = direction == 'left'
       device._silver_flight_quiet_drive = _drive(ui)
       _quiet_write(device._silver_flight_quiet, _drive(ui), time.monotonic())
+      _notice(device, ui, settings, 'Swipe left: quiet requested' if direction == 'left' else 'Swipe right: theme audio restored')
     elif direction == 'down' and settings.get('dim_enabled', True):
       device._swipe_dim_active = True
+      _notice(device, ui, settings, 'Swipe down: dim requested')
     elif direction == 'up':
       device._swipe_dim_active = False
+      _notice(device, ui, settings, 'Swipe up: brightness restored')
+  elif was_started:
+    state = session.snapshot(mode).onroad if str(mode) == 'onroad' else None
+    _notice(device, ui, settings, 'Swipe too short, angled, slow, or cancelled', state=state, debug=True)
   return result
 
 
 def cancel(next_call, settings, *args, **kwargs):
   _gesture(args[0]).start = None
   return next_call(*args, **kwargs)
+
+
+def _draw_feedback(view, state, text, outline):
+  from openpilot.starpilot.ui.raylib import rl
+  from openpilot.starpilot.ui.presentation import FontRole
+  large = getattr(view.fonts.profile, 'value', view.fonts.profile) == 'large'
+  width, height = (state.viewport_width, 1080.) if large else (536., 240.)
+  if outline:
+    rl.draw_rectangle_lines_ex(rl.Rectangle(width * .35, height * .25, width * .30, height * .40),
+                               2. if large else 1., rl.Color(135, 193, 228, 105))
+  if text is None:
+    return
+  size, pad = (28., 18.) if large else (11., 7.)
+  measure = view.fonts.measure(text, FontRole.MEDIUM, size)
+  if measure.width + pad * 2 > width - 24:
+    size *= (width - 24 - pad * 2) / measure.width
+    measure = view.fonts.measure(text, FontRole.MEDIUM, size)
+  box = rl.Rectangle((width - measure.width - pad * 2) / 2, height * .18,
+                     measure.width + pad * 2, measure.height + pad)
+  rl.draw_rectangle_rounded(box, .22, 8, rl.Color(8, 20, 31, 235))
+  rl.draw_rectangle_lines_ex(box, 1., rl.Color(153, 211, 242, 220))
+  view.fonts.draw(text, FontRole.MEDIUM, size, box.x + pad, box.y + pad / 2,
+                  rl.Color(225, 243, 255, 255))
+
+
+def render_feedback(next_call, settings, *args, **kwargs):
+  result = next_call(*args, **kwargs)
+  view, state = args[:2]
+  device, ui = _native()
+  drive, now = _drive(ui), time.monotonic()
+  if (not settings.get('feedback_enabled', True) or drive is None or not device.awake or
+      getattr(view, 'projection_viewport', None) is not None or not _fresh_unalerted(ui, now) or
+      state.alert.text1 or state.alert.critical or getattr(state.alert, 'user_prompt', False) or
+      state.quick_select_open or state.slc_prompt_open or state.reverse_driver_camera or state.reversing or
+      getattr(state, 'signal_prompt', None) is not None):
+    device._swipe_feedback = None
+    return result
+  if _stationary(state) and getattr(device, '_swipe_feedback_ready_drive', None) != drive:
+    device._swipe_feedback_ready_drive = drive
+    if not getattr(device, '_swipe_feedback', None):
+      _notice(device, ui, settings, 'Gestures v' + VERSION + ' ready - swipe from center')
+  notice = getattr(device, '_swipe_feedback', None)
+  text = None
+  if notice is not None:
+    message, until, observed_drive = notice
+    if observed_drive == drive and 0 <= until - now <= 1.8:
+      text = message
+    else:
+      device._swipe_feedback = None
+  outline = settings.get('debug_enabled', False) and _stationary(state)
+  if text is not None or outline:
+    try:
+      _draw_feedback(view, state, text, outline)
+    except Exception:
+      # A cosmetic receipt must never interrupt or replace native rendering.
+      pass
+  return result
 
 
 def brightness(next_call, settings, *args, **kwargs):

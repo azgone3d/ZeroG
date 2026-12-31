@@ -11,6 +11,20 @@ Start in the central empty road-camera area. Vertical gestures cover 20% of scre
 
 **Built locally, not installed or tested on hardware.** Public source: https://github.com/azgone3d/ZeroG. Add `azgone3d/ZeroG` as a source in Galaxy to review the experimental package. There are no game sounds, credentials, recordings or vehicle modifications in the payload.
 
+## Version 0.3.2
+
+Adds 1.8-second visual receipts for each accepted swipe and a once-per-drive `Gestures v0.3.2 ready` badge when the driving screen is visible, the car is stopped and status is fresh/alert-free. No new audio is played. Warnings, prompts, reverse, projection, stale status and screen sleep suppress feedback. Native rendering always runs first and exactly once. The optional test overlay is shown only with a known speed of 0-0.1 m/s; its outline and rejection hints are cosmetic.
+
+### Test it while parked
+
+1. In Galaxy, refresh the `azgone3d/ZeroG` source, update Silver Flight Gestures to **0.3.2**, review the added road-render hook, then restart when prompted.
+2. Use the **driving/camera screen** with the vehicle stationary. These gestures do not operate on the offroad Home screen. Wait for fresh status and no warnings. Look for the version badge once at startup.
+3. In the module settings, enable **Show swipe test hints when stopped** and restart to apply. A rectangle outlines the central starting area. Begin inside it; swipe vertically at least 20% of screen height or horizontally at least 18% of width, within 0.08-1 second.
+4. Look for `Swipe down: dim requested`, `Swipe up: brightness restored`, `Swipe left: quiet requested`, or `Swipe right: theme audio restored`. A receipt confirms gesture acceptance, not a physical brightness measurement or that legacy audio packs were muted.
+5. If the badge/outline never appears, check the installed version, enabled module/switches and restart status before evaluating the gesture. If a receipt appears but the requested change does not, report that separately. Turn test hints off after testing.
+
+Local tests pass; this release has not established the cause of the reported device failure and has not been installed by this agent. Compact coordinate width now matches the native 536-pixel layout.
+
 ## Version 0.3.1
 
 Fixed the large-screen Uniden ownership check. An existing widget no longer blocks every gesture; only its `claimed` touch state blocks them. Reviewed against StarPilot `e0cc91abe95020b919fc544404de68d9bc7f31b3` and testing `b18ad631a32f832835ba29b328a16ab0f052c9a6`. The e0cc91a commit itself changes Toyota LKAS buttons; it is the source reference, not an upstream gesture fix. All 29 local tests pass, including unclaimed widgets, claimed presses/moves and checking ownership before native release clears it. Device validation remains pending.
@@ -21,7 +35,7 @@ This exports `optional_audio_allowed()` and `dispatch_optional(callback, ...)` f
 
 The UI shares a 28-byte record in RAM with a two-second heartbeat lease. Readers check its checksum, time and drive identity. If the UI exits or the channel is unavailable/corrupt, optional audio becomes allowed again. Quiet Mode resets between drives/reboots. After the first user gesture opens the channel, heartbeat updates only touch mapped RAM; they do not write settings or perform disk I/O each frame.
 
-Packs using this feature must import the exported library through ZeroG's supported `extension.imports` with the actual published source and exact `0.3.1` version. Call `context.libraries.<alias>.dispatch_optional(your_optional_player, ...)` from their service, or `libraries.<alias>.dispatch_optional(...)` from their hook. Their player must retain its own alert-priority and freshness checks. Do not also configure the same clips under automatic `sounds`, which would play them separately. Galaxy source: `azgone3d/ZeroG`.
+Packs using this feature must import the exported library through ZeroG's supported `extension.imports` with the actual published source and exact `0.3.2` version. Call `context.libraries.<alias>.dispatch_optional(your_optional_player, ...)` from their service, or `libraries.<alias>.dispatch_optional(...)` from their hook. Their player must retain its own alert-priority and freshness checks. Do not also configure the same clips under automatic `sounds`, which would play them separately. Galaxy source: `azgone3d/ZeroG`.
 
 ## Brightness and input boundaries
 

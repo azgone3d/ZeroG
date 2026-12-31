@@ -1,0 +1,11 @@
+{
+  "reference_commit": "3268c2029605660af7eb61f2faa2a604c75c03b7",
+  "added_binding": "road.render",
+  "target": "openpilot.starpilot.ui.onroad:OnroadView.render",
+  "source_blob": "e8a92837952b781df2a1cc675930a1495c60fb84",
+  "signature": "def render(self, state: OnroadState) -> None",
+  "scope": "Cosmetic rendering after native renderer; warning/stale/projection/reverse guards; stopped-only diagnostics.",
+  "tests": "42 local tests pass",
+  "device_validated": false,
+  "reported_failure_root_cause": "Not established; added receipts and diagnostics to distinguish acceptance from action or loading failures."
+}
