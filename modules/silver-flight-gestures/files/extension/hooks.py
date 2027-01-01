@@ -4,8 +4,9 @@ import time
 from dataclasses import replace
 from .library import QuietChannel
 
-DIM_PERCENT = 5
-VERSION = '0.3.3'
+DIM_PERCENT = 1
+VERSION = '0.4.0'
+DOUBLE_LEFT_WINDOW = .65
 START_X = (.20, .80)
 START_Y = (.18, .78)
 MIN_TIME = .04
@@ -151,6 +152,61 @@ def _rejection(session, mode, ui, device, now):
   return None
 
 
+def _clear_left(session):
+  session._silver_flight_pending_left = None
+
+
+def _quiet(device, ui, settings, active):
+  device._silver_flight_quiet = active
+  device._silver_flight_quiet_drive = _drive(ui)
+  _quiet_write(active, _drive(ui), time.monotonic())
+  _notice(device, ui, settings, 'Swipe left: quiet requested' if active else 'Swipe right: theme audio restored')
+
+
+def _overlay_blocked(state):
+  return (not state.camera_available or state.reverse_driver_camera or state.reversing or
+          state.quick_select_open or state.slc_prompt_open or getattr(state, 'signal_prompt', None) is not None or
+          state.alert.text1 or state.alert.critical or getattr(state.alert, 'user_prompt', False))
+
+
+def _poll_left(session, mode, device, ui, settings, now):
+  pending = getattr(session, '_silver_flight_pending_left', None)
+  if pending is None:
+    return
+  drive, released, second = pending
+  if (not settings.get('double_left_enabled', True) or drive != _drive(ui) or now < released or
+      _rejection(session, mode, ui, device, now) or _overlay_blocked(session.snapshot(mode).onroad)):
+    _clear_left(session)
+    return
+  deadline = released + DOUBLE_LEFT_WINDOW if second is None else second + MAX_TIME
+  if now > deadline:
+    _clear_left(session)
+    # Once another touch begins, an abandoned/invalid second stroke cancels the
+    # sequence rather than producing a delayed Quiet Mode action.
+    if second is None and settings.get('quiet_enabled', True):
+      _quiet(device, ui, settings, True)
+
+
+def _bookmark(session, device, ui, settings):
+  # Reuse the native favorite's fresh-state authority and bookmark callback.
+  # Do not directly publish messages or call the unguarded raw bookmark field.
+  try:
+    from openpilot.starpilot.favorites.actions import BOOKMARK
+    action = session._native_favorite_actions().get(BOOKMARK)
+    accepted = bool(action is not None and action.available and action.invoke is not None and action.invoke())
+  except Exception:
+    accepted = False
+  _notice(device, ui, settings, 'Bookmark requested' if accepted else 'Bookmark unavailable')
+
+
+def render_tick(next_call, settings, *args, **kwargs):
+  result = next_call(*args, **kwargs)
+  session, mode = args[:2]
+  device, ui = _native()
+  _poll_left(session, mode, device, ui, settings, time.monotonic())
+  return result
+
+
 def press(next_call, settings, *args, **kwargs):
   result = next_call(*args, **kwargs)
   session, mode, x, y = args[:4]
@@ -160,20 +216,30 @@ def press(next_call, settings, *args, **kwargs):
   now = time.monotonic()
   state = session.snapshot(mode).onroad if str(mode) == 'onroad' else None
   if reason := _rejection(session, mode, ui, device, now):
+    _clear_left(session)
     _notice(device, ui, settings, reason, state=state, debug=True)
     return result
-  if (not state.camera_available or state.reverse_driver_camera or state.reversing or
-      state.quick_select_open or state.slc_prompt_open or getattr(state, 'signal_prompt', None) is not None or
-      state.alert.text1 or state.alert.critical):
+  if _overlay_blocked(state):
+    _clear_left(session)
     _notice(device, ui, settings, 'Close overlays or prompts first', state=state, debug=True)
     return result
   large = getattr(session.profile, 'value', session.profile) == 'large'
   width, height = (state.viewport_width, 1080.) if large else (536., 240.)
   # Central camera area only; outer edges, speed cards and bottom controls excluded.
   if width * START_X[0] <= x <= width * START_X[1] and height * START_Y[0] <= y <= height * START_Y[1]:
+    _poll_left(session, mode, device, ui, settings, now)
+    pending = getattr(session, '_silver_flight_pending_left', None)
+    if pending is not None:
+      drive, released, second = pending
+      if large and second is None and 0 <= now - released <= DOUBLE_LEFT_WINDOW:
+        session._silver_flight_pending_left = (drive, released, now)
+      else:
+        _clear_left(session)
     # Compact UI already owns native left-swipe bookmarks. Do not duplicate them.
-    gesture.begin(x, y, now, width, height, _drive(ui), allow_left=large and settings.get('quiet_enabled', True))
+    gesture.begin(x, y, now, width, height, _drive(ui), allow_left=large and
+                  (settings.get('quiet_enabled', True) or settings.get('double_left_enabled', True)))
   else:
+    _clear_left(session)
     _notice(device, ui, settings, 'Start in the outlined center area', state=state, debug=True)
   return result
 
@@ -184,6 +250,7 @@ def move(next_call, settings, *args, **kwargs):
   _, ui = _native()
   if _blocked(session, mode, ui):
     _gesture(session).start = None
+    _clear_left(session)
   else:
     _gesture(session).move(x, y, time.monotonic(), _drive(ui))
   return result
@@ -197,14 +264,25 @@ def release(next_call, settings, *args, **kwargs):
   # Check ownership before native release resets its claimed flags.
   if _blocked(session, mode, ui):
     gesture.start = None
+    _clear_left(session)
   direction = gesture.finish(x, y, time.monotonic(), _drive(ui))
   result = next_call(*args, **kwargs)
-  if direction and _fresh_unalerted(ui, time.monotonic()) and device.awake:
-    if direction in ('left', 'right') and settings.get('quiet_enabled', True):
-      device._silver_flight_quiet = direction == 'left'
-      device._silver_flight_quiet_drive = _drive(ui)
-      _quiet_write(device._silver_flight_quiet, _drive(ui), time.monotonic())
-      _notice(device, ui, settings, 'Swipe left: quiet requested' if direction == 'left' else 'Swipe right: theme audio restored')
+  now = time.monotonic()
+  state = session.snapshot(mode).onroad if str(mode) == 'onroad' else None
+  if direction and not _rejection(session, mode, ui, device, now) and not _overlay_blocked(state):
+    if direction == 'left' and settings.get('double_left_enabled', True):
+      pending = getattr(session, '_silver_flight_pending_left', None)
+      _clear_left(session)
+      if (pending is not None and pending[0] == _drive(ui) and pending[2] is not None and
+          0 <= now - pending[2] <= MAX_TIME):
+        _bookmark(session, device, ui, settings)
+      else:
+        session._silver_flight_pending_left = (_drive(ui), now, None)
+    else:
+      _clear_left(session)
+    if direction in ('left', 'right') and settings.get('quiet_enabled', True) and not (
+        direction == 'left' and settings.get('double_left_enabled', True)):
+      _quiet(device, ui, settings, direction == 'left')
     elif direction == 'down' and settings.get('dim_enabled', True):
       device._swipe_dim_active = True
       _notice(device, ui, settings, 'Swipe down: dim requested')
@@ -212,13 +290,16 @@ def release(next_call, settings, *args, **kwargs):
       device._swipe_dim_active = False
       _notice(device, ui, settings, 'Swipe up: brightness restored')
   elif was_started:
-    state = session.snapshot(mode).onroad if str(mode) == 'onroad' else None
+    _clear_left(session)
     _notice(device, ui, settings, 'Swipe too short, angled, slow, or cancelled', state=state, debug=True)
+  else:
+    _clear_left(session)
   return result
 
 
 def cancel(next_call, settings, *args, **kwargs):
   _gesture(args[0]).start = None
+  _clear_left(args[0])
   return next_call(*args, **kwargs)
 
 

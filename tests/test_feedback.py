@@ -26,7 +26,7 @@ class FeedbackTests(unittest.TestCase):
         self.fixture.run_press()
         native = Mock(return_value=False)
         with patch.object(h, '_native', return_value=(self.device, self.ui)), patch.object(h, '_fresh_unalerted', return_value=True), patch.object(h.time, 'monotonic', return_value=1.4), patch.object(h, '_quiet_write'):
-          self.assertFalse(h.release(native, {}, self.session, 'onroad', x, y))
+          self.assertFalse(h.release(native, {'double_left_enabled': False}, self.session, 'onroad', x, y))
         native.assert_called_once()
         self.assertEqual(self.device._swipe_feedback, (wanted, 3.2, 5))
 
@@ -80,7 +80,7 @@ class FeedbackTests(unittest.TestCase):
 
   def test_startup_badge_once_per_drive_when_stationary(self):
     del self.device._swipe_feedback_ready_drive
-    self.assertIn('v0.3.3 ready', self.render().call_args.args[2])
+    self.assertIn('v0.4.0 ready', self.render().call_args.args[2])
     self.render(now=4.).assert_not_called()
 
   def test_test_outline_suppressed_when_moving(self):
@@ -134,3 +134,4 @@ class FeedbackTests(unittest.TestCase):
 
 if __name__ == '__main__':
   unittest.main()
+

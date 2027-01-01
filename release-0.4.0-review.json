@@ -1,0 +1,8 @@
+{
+  "version": "0.4.0",
+  "local_tests": 67,
+  "native_validation": true,
+  "targets_checked": 7,
+  "hardware_tested": false,
+  "commit": "34b13b8757bd633bde600e49a5cd179912413530"
+}

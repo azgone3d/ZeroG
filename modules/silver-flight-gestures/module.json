@@ -2,19 +2,25 @@
   "id": "silver-flight-gestures",
   "name": "Silver Flight Gestures",
   "author": "gone3d",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "categories": [
     "Utilities",
     "Sounds"
   ],
-  "description": "Swipe down to dim, up to restore. On the large UI, left/right controls Quiet Mode for cooperating optional sound packs.",
-  "notes": "Experimental. v0.3.3 accepts shorter, slightly angled thumb swipes over a wider start area. Visual confirmations and stopped-only test hints are included. Driving screen only. Quiet Mode needs cooperating packs. Native buttons and warnings retain priority. Recognition changes locally tested; hardware retest pending.",
+  "description": "Swipe down to dim to 1%, up to restore. Double-left requests a native drive bookmark; single-left/right controls compatible optional sound packs on the large UI.",
+  "notes": "Experimental v0.4.0. A second left swipe started within 0.65 seconds bookmarks instead of changing Quiet Mode. Single-left Quiet Mode waits for that window. Uses the native bookmark availability checks. Compact UI retains its native bookmark gesture. Driving screen only; controls, warnings and prompts retain priority. Device testing pending.",
   "experimental": true,
   "settings": [
     {
       "id": "dim_enabled",
       "type": "toggle",
       "label": "Swipe down/up to dim/restore",
+      "default": true
+    },
+    {
+      "id": "double_left_enabled",
+      "type": "toggle",
+      "label": "Double swipe left to bookmark (large UI)",
       "default": true
     },
     {
@@ -40,7 +46,8 @@
     "version": 1,
     "access": [
       "python",
-      "display"
+      "display",
+      "actions"
     ],
     "exports": [
       "optional_audio_allowed",
@@ -51,6 +58,7 @@
       "openpilot.starpilot.ui.runtime_app:StarShellSession.move": "move",
       "openpilot.starpilot.ui.runtime_app:StarShellSession.release": "release",
       "openpilot.starpilot.ui.runtime_app:StarShellSession.cancel": "cancel",
+      "openpilot.starpilot.ui.runtime_app:StarShellSession.render": "render_tick",
       "openpilot.selfdrive.ui.ui_state:Device._update_brightness": "brightness",
       "road.render": "render_feedback"
     }

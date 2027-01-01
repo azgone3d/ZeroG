@@ -76,7 +76,7 @@ class BrightnessTests(unittest.TestCase):
   self.assertEqual(len(seen),1)
   return seen[0]
  def test_dim_and_restore_saved_mode(self):
-  self.assertEqual(self.run_frame(),Prefs(True,5));self.assertEqual(self.device._brightness_filter.x,5)
+  self.assertEqual(self.run_frame(),Prefs(True,1));self.assertEqual(self.device._brightness_filter.x,1)
   self.device._swipe_dim_active=False
   self.assertEqual(self.run_frame(),Prefs());self.assertEqual(self.device._brightness_filter.x,55)
  def test_warning_or_stale_input_restores(self):
@@ -105,7 +105,7 @@ class OwnershipTests(unittest.TestCase):
  def run_press(self,x=500,y=400):
   native=Mock(return_value=17)
   with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.):
-   self.assertEqual(h.press(native,{},self.session,'onroad',x,y),17)
+   self.assertEqual(h.press(native,{'double_left_enabled':False},self.session,'onroad',x,y),17)
   native.assert_called_once()
  def test_native_owned_controls_and_overlays_excluded(self):
   for owner,key in [(self.session,'_onroad_claimed'),(self.session,'_favorite_claimed'),(self.session,'_navigation_claimed'),
@@ -124,7 +124,7 @@ class OwnershipTests(unittest.TestCase):
   self.run_press();self.assertIsNotNone(h._gesture(self.session).start)
   native=Mock(return_value=False)
   with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.4):
-   self.assertIs(h.release(native,{},self.session,'onroad',500,700),False)
+   self.assertIs(h.release(native,{'double_left_enabled':False},self.session,'onroad',500,700),False)
   native.assert_called_once();self.assertTrue(self.device._swipe_dim_active)
  def test_existing_unclaimed_uniden_allows_all_four_swipes(self):
   self.session.uniden=NS(claimed=False)
@@ -134,43 +134,44 @@ class OwnershipTests(unittest.TestCase):
     self.run_press();self.assertIsNotNone(h._gesture(self.session).start)
     native=Mock(return_value=False)
     with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.4),patch.object(h,'_quiet_write'):
-     h.release(native,{},self.session,'onroad',x,y)
+     h.release(native,{'double_left_enabled':False},self.session,'onroad',x,y)
     native.assert_called_once();self.assertEqual(getattr(self.device,attribute),wanted)
  def test_uniden_claimed_press_does_not_start_gesture(self):
   self.session.uniden=NS(claimed=False)
   def native(*args):self.session.uniden.claimed=True;return 17
   with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True):
-   self.assertEqual(h.press(native,{},self.session,'onroad',500,400),17)
+   self.assertEqual(h.press(native,{'double_left_enabled':False},self.session,'onroad',500,400),17)
   self.assertIsNone(h._gesture(self.session).start)
  def test_uniden_claimed_move_cancels_gesture(self):
   self.session.uniden=NS(claimed=False);self.run_press();self.session.uniden.claimed=True
   native=Mock()
   with patch.object(h,'_native',return_value=(self.device,self.ui)):
-   h.move(native,{},self.session,'onroad',500,650)
+   h.move(native,{'double_left_enabled':False},self.session,'onroad',500,650)
   native.assert_called_once();self.assertIsNone(h._gesture(self.session).start)
  def test_claim_checked_before_native_release_clears_it(self):
   self.session.uniden=NS(claimed=False);self.run_press();self.session.uniden.claimed=True
   def native(*args):self.session.uniden.claimed=False;return True
   with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.4):
-   self.assertTrue(h.release(native,{},self.session,'onroad',500,700))
+   self.assertTrue(h.release(native,{'double_left_enabled':False},self.session,'onroad',500,700))
   self.assertFalse(getattr(self.device,'_swipe_dim_active',False))
  def test_left_requests_quiet_without_bookmark(self):
   self.session._publish_bookmark=Mock();self.run_press()
   native=Mock(return_value=False)
   with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.4),patch.object(h,'_quiet_write') as write:
-   h.release(native,{},self.session,'onroad',250,400)
-   h.release(native,{},self.session,'onroad',250,400)
+   h.release(native,{'double_left_enabled':False},self.session,'onroad',250,400)
+   h.release(native,{'double_left_enabled':False},self.session,'onroad',250,400)
   self.session._publish_bookmark.assert_not_called();self.assertTrue(self.device._silver_flight_quiet)
   write.assert_called_once_with(True,5,1.4);self.assertEqual(native.call_count,2)
  def test_right_restores_optional_audio(self):
   self.device._silver_flight_quiet=True;self.run_press()
   with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.4),patch.object(h,'_quiet_write') as write:
-   h.release(Mock(),{},self.session,'onroad',750,400)
+   h.release(Mock(),{'double_left_enabled':False},self.session,'onroad',750,400)
   self.assertFalse(self.device._silver_flight_quiet);write.assert_called_once_with(False,5,1.4)
  def test_compact_does_not_duplicate_native_left_swipe(self):
   self.session.profile='compact';self.session._publish_bookmark=Mock();self.run_press(240,100)
   with patch.object(h,'_native',return_value=(self.device,self.ui)),patch.object(h,'_fresh_unalerted',return_value=True),patch.object(h.time,'monotonic',return_value=1.4):
-   h.release(Mock(),{},self.session,'onroad',80,100)
+   h.release(Mock(),{'double_left_enabled':False},self.session,'onroad',80,100)
   self.session._publish_bookmark.assert_not_called()
 
 if __name__=='__main__':unittest.main()
+
