@@ -12,6 +12,10 @@ Start in the central empty road-camera area. Vertical gestures cover 12% of scre
 
 **Built locally, not installed or tested on hardware.** Public source: https://github.com/azgone3d/ZeroG. Add `azgone3d/ZeroG` as a source in Galaxy to review the experimental package. There are no game sounds, credentials, recordings or vehicle modifications in the payload.
 
+## Version 0.4.1
+
+Enlarges the silent gesture confirmations from 28 to 56 pixels on the large UI, and from 11 to 18 pixels on compact UI, with larger padding. Long messages still shrink to fit the available width. Placement, 1.8-second duration, gesture actions and alert-priority checks are unchanged. No sound is added. Refresh the Galaxy source and update to **0.4.1**, then restart while parked. Hardware readability testing remains pending.
+
 ## Version 0.4.0
 
 Adds double-left bookmarking on the large UI and lowers temporary dimming from 5% to 1%. A single left swipe waits 0.65 seconds before Quiet Mode; starting another left swipe within that window lets it finish within the normal 1.5-second stroke limit. A recognized double-left requests one bookmark through the native guarded favorite action and does not change Quiet Mode. Unavailable or rejected bookmarks report `Bookmark unavailable`. A new toggle can disable double-left and restore immediate single-left Quiet Mode. Double-left can remain enabled when Quiet Mode is disabled.

@@ -5,7 +5,7 @@ from dataclasses import replace
 from .library import QuietChannel
 
 DIM_PERCENT = 1
-VERSION = '0.4.0'
+VERSION = '0.4.1'
 DOUBLE_LEFT_WINDOW = .65
 START_X = (.20, .80)
 START_Y = (.18, .78)
@@ -314,7 +314,7 @@ def _draw_feedback(view, state, text, outline):
                                2. if large else 1., rl.Color(135, 193, 228, 105))
   if text is None:
     return
-  size, pad = (28., 18.) if large else (11., 7.)
+  size, pad = (56., 28.) if large else (18., 12.)
   measure = view.fonts.measure(text, FontRole.MEDIUM, size)
   if measure.width + pad * 2 > width - 24:
     size *= (width - 24 - pad * 2) / measure.width

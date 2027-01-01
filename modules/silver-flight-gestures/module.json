@@ -2,13 +2,13 @@
   "id": "silver-flight-gestures",
   "name": "Silver Flight Gestures",
   "author": "gone3d",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "categories": [
     "Utilities",
     "Sounds"
   ],
   "description": "Swipe down to dim to 1%, up to restore. Double-left requests a native drive bookmark; single-left/right controls compatible optional sound packs on the large UI.",
-  "notes": "Experimental v0.4.0. A second left swipe started within 0.65 seconds bookmarks instead of changing Quiet Mode. Single-left Quiet Mode waits for that window. Uses the native bookmark availability checks. Compact UI retains its native bookmark gesture. Driving screen only; controls, warnings and prompts retain priority. Device testing pending.",
+  "notes": "Experimental v0.4.1. Enlarges silent gesture confirmations: 56px on large UI, 18px on compact, with automatic fitting for long messages. Double-left bookmarks; single-left Quiet Mode waits 0.65 seconds. Native bookmark checks, touch ownership and warning priority remain. Device testing pending.",
   "experimental": true,
   "settings": [
     {
